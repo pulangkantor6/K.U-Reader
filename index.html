@@ -2,115 +2,123 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>K.U Reader — OCR Lokal & Rekap DMDT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>K.U Reader — OCR Nota Lokal</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#0f172a" />
   <link rel="stylesheet" href="style.css" />
-  <!-- Library OCR Lokal & Export Excel -->
+  <!-- Tesseract.js & SheetJS (Excel Export) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
+  <header class="app-header">
+    <div>
       <h1>K.U Reader</h1>
-      <span class="badge-local">100% Lokal</span>
+      <p class="subtitle">OCR Lokal • Free Box • Auto-Correct DMDT</p>
     </div>
-    <div class="date-control">
-      <label for="activeDate">Tanggal:</label>
-      <input type="date" id="activeDate" />
-    </div>
+    <button type="button" id="btn-open-master" class="btn-secondary">Master Customer</button>
   </header>
 
   <main class="container">
-    <!-- PANEL KIRI: UPLOAD, PREVIEW & OCR -->
-    <section class="panel panel-image">
-      <div class="panel-header">
-        <h2>Foto Catatan</h2>
-        <div class="btn-group">
-          <label class="btn btn-primary" for="imageInput">Upload / Foto</label>
-          <input type="file" id="imageInput" accept="image/*" hidden />
+    <!-- Panel Kontrol Atas -->
+    <section class="card controls-card">
+      <div class="input-row">
+        <div class="field">
+          <label for="input-date">Tanggal Catatan</label>
+          <input type="date" id="input-date" />
+        </div>
+        <div class="field">
+          <label for="input-file">Foto / Gambar Nota</label>
+          <input type="file" id="input-file" accept="image/*" />
         </div>
       </div>
 
-      <div class="image-toolbar" id="imageToolbar" style="display:none;">
-        <button class="btn btn-sm" id="btnScanLeft" title="Scan setengah area kiri">Scan Kiri</button>
-        <button class="btn btn-sm" id="btnScanRight" title="Scan setengah area kanan">Scan Kanan</button>
-        <button class="btn btn-sm btn-accent" id="btnScanFull" title="Scan seluruh foto">Scan Semua</button>
-        <label class="checkbox-label">
-          <input type="checkbox" id="chkHighContrast" checked />
-          <span>Kontras Tinggi (B&W)</span>
-        </label>
+      <div class="scan-modes">
+        <button type="button" data-mode="left">Kiri</button>
+        <button type="button" data-mode="right">Kanan</button>
+        <button type="button" data-mode="full">Semua</button>
+        <button type="button" data-mode="free" class="active">Free Box</button>
       </div>
 
-      <div class="canvas-wrapper" id="canvasWrapper">
-        <p class="placeholder-text" id="placeholderText">
-          Pilih atau jepret foto catatan keuangan untuk tanggal ini. Foto hanya diproses di perangkatmu.
-        </p>
-        <canvas id="previewCanvas" style="display:none;"></canvas>
+      <div id="image-stage" class="image-stage hidden">
+        <img id="preview-img" src="" alt="Preview Nota" />
+        <div id="free-crop-box" class="free-crop-box">
+          <span class="crop-label">Area Scan</span>
+          <div id="resize-handle" class="resize-handle" title="Tarik untuk ubah ukuran"></div>
+        </div>
       </div>
 
-      <div class="ocr-status" id="ocrStatus" style="display:none;">
-        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-        <span id="statusText">Menyiapkan OCR...</span>
+      <div class="action-bar">
+        <button type="button" id="btn-scan" class="btn-primary" disabled>Scan Area Ini</button>
+        <button type="button" id="btn-add-manual" class="btn-secondary">+ Baris Manual</button>
+      </div>
+
+      <div id="status-bar" class="status-bar hidden">
+        <span id="status-text">Siap memindai...</span>
       </div>
     </section>
 
-    <!-- PANEL KANAN: DATA, FILTER DMDT & EXPORT -->
-    <section class="panel panel-data">
+    <!-- Panel Tabel Data -->
+    <section class="card table-card">
+      <div class="table-header">
+        <div class="filter-group">
+          <label for="filter-dmdt">Filter DMDT:</label>
+          <select id="filter-dmdt">
+            <option value="ALL">Semua</option>
+            <option value="1">DMDT 1</option>
+            <option value="2">DMDT 2</option>
+            <option value="3">DMDT 3</option>
+            <option value="4">DMDT 4</option>
+            <option value="5">DMDT 5</option>
+            <option value="6">DMDT 6</option>
+            <option value="7">DMDT 7</option>
+            <option value="8">DMDT 8</option>
+          </select>
+        </div>
+        <div class="export-group">
+          <button type="button" id="btn-export-xlsx" class="btn-success">Ekspor Excel</button>
+          <button type="button" id="btn-clear-date" class="btn-danger">Hapus Tanggal Ini</button>
+        </div>
+      </div>
+
       <div class="summary-bar">
-        <div class="summary-card">
-          <span class="label">Total Nominal (Filter)</span>
-          <strong class="value" id="totalNominal">Rp 0</strong>
-        </div>
-        <div class="summary-card">
-          <span class="label">Jumlah Baris</span>
-          <strong class="value" id="totalRows">0</strong>
-        </div>
+        <span>Total Baris: <strong id="sum-rows">0</strong></span>
+        <span>Total Nominal: <strong id="sum-nominal">Rp 0</strong></span>
       </div>
 
-      <div class="filter-bar">
-        <span class="filter-label">Filter DMDT:</span>
-        <div class="dmdt-pills" id="dmdtPills">
-          <button class="pill active" data-dmdt="ALL">Semua</button>
-          <button class="pill" data-dmdt="1">1</button>
-          <button class="pill" data-dmdt="2">2</button>
-          <button class="pill" data-dmdt="3">3</button>
-          <button class="pill" data-dmdt="4">4</button>
-          <button class="pill" data-dmdt="5">5</button>
-          <button class="pill" data-dmdt="6">6</button>
-          <button class="pill" data-dmdt="7">7</button>
-          <button class="pill" data-dmdt="8">8</button>
-        </div>
-      </div>
-
-      <div class="table-actions">
-        <button class="btn btn-sm btn-primary" id="btnAddRow">+ Tambah Baris</button>
-        <div class="btn-group">
-          <button class="btn btn-sm btn-danger" id="btnClearDate">Hapus Tanggal Ini</button>
-          <button class="btn btn-sm btn-success" id="btnExportExcel">Export Excel</button>
-        </div>
-      </div>
-
-      <div class="table-wrapper">
-        <table id="dataTable">
+      <div class="table-wrap">
+        <table id="data-table">
           <thead>
             <tr>
-              <th style="width: 30%;">Nominal (Rp)</th>
-              <th style="width: 44%;">Nama Customer</th>
-              <th style="width: 16%;">DMDT</th>
-              <th style="width: 10%;">Aksi</th>
+              <th>#</th>
+              <th>Customer</th>
+              <th>Kode DMDT</th>
+              <th>Nominal (Rp)</th>
+              <th>Aksi</th>
             </tr>
           </thead>
-          <tbody id="tableBody">
-            <!-- Baris diisi lewat JS -->
-          </tbody>
+          <tbody id="table-body"></tbody>
         </table>
       </div>
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <!-- Modal Kelola Master Customer -->
+  <div id="master-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Master Customer (Auto-Correct)</h2>
+        <button type="button" id="btn-close-master" class="btn-icon">&times;</button>
+      </div>
+      <div class="modal-add-row">
+        <input type="text" id="input-master-name" placeholder="Tambah nama customer baru..." />
+        <button type="button" id="btn-add-master" class="btn-primary">Tambah</button>
+      </div>
+      <ul id="master-list" class="master-list"></ul>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
