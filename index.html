@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K.U Reader — OCR Lokal & Rekap DMDT</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e293b" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Library OCR Lokal & Export Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>K.U Reader</h1>
+      <span class="badge-local">100% Lokal</span>
+    </div>
+    <div class="date-control">
+      <label for="activeDate">Tanggal:</label>
+      <input type="date" id="activeDate" />
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PANEL KIRI: UPLOAD, PREVIEW & OCR -->
+    <section class="panel panel-image">
+      <div class="panel-header">
+        <h2>Foto Catatan</h2>
+        <div class="btn-group">
+          <label class="btn btn-primary" for="imageInput">Upload / Foto</label>
+          <input type="file" id="imageInput" accept="image/*" hidden />
+        </div>
+      </div>
+
+      <div class="image-toolbar" id="imageToolbar" style="display:none;">
+        <button class="btn btn-sm" id="btnScanLeft" title="Scan setengah area kiri">Scan Kiri</button>
+        <button class="btn btn-sm" id="btnScanRight" title="Scan setengah area kanan">Scan Kanan</button>
+        <button class="btn btn-sm btn-accent" id="btnScanFull" title="Scan seluruh foto">Scan Semua</button>
+        <label class="checkbox-label">
+          <input type="checkbox" id="chkHighContrast" checked />
+          <span>Kontras Tinggi (B&W)</span>
+        </label>
+      </div>
+
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <p class="placeholder-text" id="placeholderText">
+          Pilih atau jepret foto catatan keuangan untuk tanggal ini. Foto hanya diproses di perangkatmu.
+        </p>
+        <canvas id="previewCanvas" style="display:none;"></canvas>
+      </div>
+
+      <div class="ocr-status" id="ocrStatus" style="display:none;">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span id="statusText">Menyiapkan OCR...</span>
+      </div>
+    </section>
+
+    <!-- PANEL KANAN: DATA, FILTER DMDT & EXPORT -->
+    <section class="panel panel-data">
+      <div class="summary-bar">
+        <div class="summary-card">
+          <span class="label">Total Nominal (Filter)</span>
+          <strong class="value" id="totalNominal">Rp 0</strong>
+        </div>
+        <div class="summary-card">
+          <span class="label">Jumlah Baris</span>
+          <strong class="value" id="totalRows">0</strong>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <span class="filter-label">Filter DMDT:</span>
+        <div class="dmdt-pills" id="dmdtPills">
+          <button class="pill active" data-dmdt="ALL">Semua</button>
+          <button class="pill" data-dmdt="1">1</button>
+          <button class="pill" data-dmdt="2">2</button>
+          <button class="pill" data-dmdt="3">3</button>
+          <button class="pill" data-dmdt="4">4</button>
+          <button class="pill" data-dmdt="5">5</button>
+          <button class="pill" data-dmdt="6">6</button>
+          <button class="pill" data-dmdt="7">7</button>
+          <button class="pill" data-dmdt="8">8</button>
+        </div>
+      </div>
+
+      <div class="table-actions">
+        <button class="btn btn-sm btn-primary" id="btnAddRow">+ Tambah Baris</button>
+        <div class="btn-group">
+          <button class="btn btn-sm btn-danger" id="btnClearDate">Hapus Tanggal Ini</button>
+          <button class="btn btn-sm btn-success" id="btnExportExcel">Export Excel</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th style="width: 30%;">Nominal (Rp)</th>
+              <th style="width: 44%;">Nama Customer</th>
+              <th style="width: 16%;">DMDT</th>
+              <th style="width: 10%;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <!-- Baris diisi lewat JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
